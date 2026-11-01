@@ -32,9 +32,15 @@
                     "defaultConfiguration": "development"
                 },
                 "test": {
-                    "builder": "@angular/build:unit-test"
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "buildTarget": "gpc:build"
+                    }
                 }
             }
         }
+    },
+    "cli": {
+      "analytics": "75ae967c-cf22-4f5c-b811-6dc7c1783ed6"
     }
 }

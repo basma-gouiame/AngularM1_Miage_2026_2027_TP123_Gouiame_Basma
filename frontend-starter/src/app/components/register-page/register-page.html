@@ -1,10 +1,28 @@
 <section class="card">
   <h1>Créer un compte</h1>
   <form [formGroup]="form" (ngSubmit)="submit()">
-    <label>Nom<input formControlName="name" /></label>
-    <label>Email<input type="email" formControlName="email" /></label>
-    <label>Mot de passe<input type="password" formControlName="password" /></label>
-    <button type="submit">Créer mon compte</button>
+    <label>
+      Nom<input formControlName="name" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <small class="error">Le nom est requis.</small>
+      }
+    </label>
+    <label>
+      Email<input type="email" formControlName="email" />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <small class="error">Adresse email invalide.</small>
+      }
+    </label>
+    <label>
+      Mot de passe<input type="password" formControlName="password" />
+      @if (form.controls.password.touched && form.controls.password.errors?.['required']) {
+        <small class="error">Le mot de passe est requis.</small>
+      }
+      @if (form.controls.password.touched && form.controls.password.errors?.['minlength']) {
+        <small class="error">8 caractères minimum.</small>
+      }
+    </label>
+    <button type="submit" [disabled]="form.invalid">Créer mon compte</button>
   </form>
   @if (error()) {
     <p class="error">{{ error() }}</p>

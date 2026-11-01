@@ -5,8 +5,13 @@
   </div>
   <nav aria-label="Navigation principale">
     <a routerLink="/tracks">Backing tracks</a>
-    <a routerLink="/profile">Profil</a>
-    <a routerLink="/login">Connexion</a>
+    @if (auth.currentUser(); as user) {
+      <a routerLink="/profile">Profil ({{ user.name }})</a>
+      <button type="button" (click)="logout()">Déconnexion</button>
+    } @else {
+      <a routerLink="/login">Connexion</a>
+      <a routerLink="/register">Inscription</a>
+    }
   </nav>
 </header>
 

@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { Page } from '../models/page.model';
 import { Track } from '../models/track.model';
 
@@ -14,16 +15,29 @@ export class TrackService {
     });
   }
 
-  upload(file: File, title: string) {
+  /**
+   * Envoie un morceau. `reportProgress: true` + `observe: 'events'` donnent
+   * accès au flux d'événements HTTP (dont HttpEventType.UploadProgress), et
+   * pas seulement à la réponse finale comme avec un appel HTTP classique :
+   * c'est ce qui permet d'afficher un pourcentage pendant l'envoi.
+   */
+  upload(file: File, title: string): Observable<HttpEvent<Track>> {
     const body = new FormData();
     body.append('audio', file);
     body.append('title', title);
-    return this.http.post<Track>('/api/tracks', body);
+    return this.http.post<Track>('/api/tracks', body, {
+      reportProgress: true,
+      observe: 'events',
+    });
   }
 
   audio(id: string) {
     return this.http.get(`/api/tracks/${id}/audio`, {
       responseType: 'blob',
     });
+  }
+
+  delete(id: string) {
+    return this.http.delete<void>(`/api/tracks/${id}`);
   }
 }
