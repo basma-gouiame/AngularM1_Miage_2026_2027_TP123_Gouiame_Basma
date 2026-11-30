@@ -1,0 +1,76 @@
+<div class="backdrop" (click)="close()"></div>
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="share-title">
+  <header>
+    <h2 id="share-title">Partager « {{ track().title }} »</h2>
+    <button type="button" class="close" (click)="close()" aria-label="Fermer">✕</button>
+  </header>
+
+  <section aria-labelledby="share-visibility">
+    <h3 id="share-visibility">Visibilité</h3>
+    <div class="segmented" role="group" aria-label="Visibilité">
+      <button type="button" class="vis-private" [class.active]="visibility() === 'private'"
+              [attr.aria-pressed]="visibility() === 'private'" [disabled]="updatingVisibility()"
+              (click)="setVisibility('private')"><app-icon name="lock" [size]="16" /> Privé</button>
+      <button type="button" class="vis-public" [class.active]="visibility() === 'public'"
+              [attr.aria-pressed]="visibility() === 'public'" [disabled]="updatingVisibility()"
+              (click)="setVisibility('public')"><app-icon name="globe" [size]="16" /> Public</button>
+    </div>
+    <small class="hint">
+      {{ visibility() === 'public'
+        ? 'Tous les utilisateurs connectés peuvent écouter cette piste.'
+        : 'Seuls vous et les amis ci-dessous pouvez écouter cette piste.' }}
+    </small>
+  </section>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="success" role="status">{{ success() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Chargement…</p>
+  } @else {
+    <section aria-labelledby="share-friends">
+      <h3 id="share-friends">Partager avec des amis</h3>
+      @if (friends().length === 0) {
+        <p class="muted empty-friends">Vous n'avez pas encore d'amis. Ajoutez-en depuis la page Amis.</p>
+      } @else if (candidates().length === 0) {
+        <p class="muted all-shared">Tous vos amis ont déjà accès à cette piste.</p>
+      } @else {
+        <ul class="friends">
+          @for (friend of candidates(); track friend.id) {
+            <li>
+              <label>
+                <input type="checkbox" [checked]="isSelected(friend.id)" (change)="toggle(friend.id)" />
+                {{ friend.name }}
+              </label>
+            </li>
+          }
+        </ul>
+        <button type="button" class="share" (click)="share()" [disabled]="saving() || selected().size === 0">
+          {{ saving() ? 'Partage…' : 'Partager' }}
+        </button>
+      }
+    </section>
+
+    <section aria-labelledby="share-recipients">
+      <h3 id="share-recipients">Partagée avec ({{ recipients().length }})</h3>
+      <ul class="recipients">
+        @for (recipient of recipients(); track recipient.id) {
+          <li>
+            <span class="recipient"><app-icon name="users" [size]="16" /> {{ recipient.name }}</span>
+            <button type="button" class="danger revoke" (click)="revoke(recipient)"
+                    [disabled]="revokingId() === recipient.id"
+                    [attr.aria-label]="'Révoquer le partage avec ' + recipient.name">
+              {{ revokingId() === recipient.id ? '…' : 'Révoquer' }}
+            </button>
+          </li>
+        } @empty {
+          <li class="muted no-recipient">Cette piste n'est partagée avec personne.</li>
+        }
+      </ul>
+    </section>
+  }
+</div>

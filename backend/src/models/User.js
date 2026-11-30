@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import { normalizeText } from "../search.js";
 
 /*
  * Un schéma Mongoose décrit la forme des documents MongoDB et leurs règles de
@@ -17,9 +18,50 @@ const schema = new mongoose.Schema(
     },
     // select:false empêche de renvoyer le hash par défaut dans les requêtes.
     passwordHash: { type: String, required: true, select: false },
+    // Nom normalisé (minuscules, sans accents) pour la recherche d'amis.
+    // Calculé automatiquement, jamais renvoyé au client.
+    searchName: { type: String, select: false },
+    // Photo de profil : nom du fichier dans data/avatars (aléatoire), jamais renvoyé au client.
+    avatar: { type: String },
   },
   { timestamps: true },
 );
+
+/** Création ou modification par document : recalcul du nom de recherche. */
+schema.pre("validate", function () {
+  if (this.isNew || this.isModified("name")) this.searchName = normalizeText(this.name);
+});
+
+/**
+ * Modification par requête (findByIdAndUpdate dans PUT /users/me) : les hooks
+ * de document ne s'exécutent pas, on complète la mise à jour quand le nom change.
+ */
+schema.pre("findOneAndUpdate", function () {
+  const update = this.getUpdate() ?? {};
+  const name = update.$set?.name ?? update.name;
+  if (typeof name === "string") {
+    this.setUpdate({ ...update, $set: { ...update.$set, searchName: normalizeText(name) } });
+  }
+});
+
+/**
+ * Remplit searchName des comptes créés avant l'étape 3 (appelé au démarrage).
+ * @returns {Promise<number>} nombre de comptes complétés
+ */
+schema.statics.backfillSearchNames = async function () {
+  const missing = await this.find({ searchName: { $exists: false } }).select("name").lean();
+  if (missing.length === 0) return 0;
+
+  await this.bulkWrite(
+    missing.map((user) => ({
+      updateOne: {
+        filter: { _id: user._id },
+        update: { $set: { searchName: normalizeText(user.name) } },
+      },
+    })),
+  );
+  return missing.length;
+};
 
 /**
  * Virtual property : `password` n'est pas stocké dans MongoDB.
@@ -55,6 +97,7 @@ schema.methods.toPublic = function () {
     name: this.name,
     email: this.email,
     createdAt: this.createdAt,
+    hasAvatar: Boolean(this.avatar),
   };
 };
 

@@ -1,0 +1,195 @@
+<section class="studio-page">
+  <div class="hero hero-studio">
+    <p class="eyebrow">STUDIO</p>
+    <h1>Créer une piste</h1>
+    <p>Jouez au clavier, programmez une boucle de batterie et de basse, enregistrez puis ajoutez le résultat à votre bibliothèque. Tout est synthétisé dans le navigateur.</p>
+  </div>
+
+  @if (unsupported) {
+    <p class="error unsupported" role="alert">{{ unsupported }}</p>
+  } @else {
+    <div class="studio-grid">
+      <!-- ------------------------------------------------------ piano -->
+      <article class="card instrument-card piano-card">
+        <h2 class="with-icon"><app-icon name="music" [size]="22" /> Piano</h2>
+        <div class="scroll-x">
+          <div class="piano" role="group" aria-label="Piano, do4 à do6"
+               [style.--whites]="piano.whites.length"
+               (pointerdown)="onPianoDown($event)" (pointermove)="onPianoMove($event)"
+               (pointerup)="onPianoUp()" (pointercancel)="onPianoUp()" (pointerleave)="onPianoUp()">
+            @for (note of piano.whites; track note) {
+              <button type="button" class="key white" [class.pressed]="pressed().has(note)"
+                      [attr.data-midi]="note" [attr.aria-label]="noteName(note)" tabindex="-1">
+                <span class="key-note">{{ noteName(note) }}</span>
+                <span class="key-letter">{{ keyLabel(note) }}</span>
+              </button>
+            }
+            @for (black of piano.blacks; track black.midi) {
+              <button type="button" class="key black" [class.pressed]="pressed().has(black.midi)"
+                      [style.--after]="black.afterWhite"
+                      [attr.data-midi]="black.midi" [attr.aria-label]="noteName(black.midi)" tabindex="-1">
+                <span class="key-note">{{ noteName(black.midi) }}</span>
+                <span class="key-letter">{{ keyLabel(black.midi) }}</span>
+              </button>
+            }
+          </div>
+        </div>
+        <small class="hint">Souris, doigt (glissez sur les touches) ou clavier (AZERTY) : Q S D F G H J K L M pour les blanches, Z E T Y U O P Ù pour les noires.</small>
+      </article>
+
+      <!-- ------------------------------------------------------ guitare -->
+      <article class="card instrument-card guitar-card">
+        <div class="row">
+          <h2 class="with-icon"><app-icon name="studio" [size]="22" /> Guitare</h2>
+          <div class="chords" role="group" aria-label="Accords">
+            @for (chord of chords; track chord.id) {
+              <button type="button" class="chord" [class.active]="selectedChord()?.id === chord.id"
+                      [attr.aria-pressed]="selectedChord()?.id === chord.id" (click)="chooseChord(chord)">{{ chord.name }}</button>
+            }
+            <button type="button" class="chord open" [class.active]="!selectedChord()"
+                    [attr.aria-pressed]="!selectedChord()" (click)="chooseChord(null)">Cordes à vide</button>
+            <button type="button" class="strum" (click)="strum()">Gratter</button>
+          </div>
+        </div>
+
+        <div class="scroll-x">
+          <div class="neck" role="group" aria-label="Manche de guitare, 12 cases">
+            <div class="nut" [style.left.%]="fretLeft(1)"></div>
+            @for (fret of frets; track fret) {
+              <div class="fret-wire" [style.left.%]="fretLine(fret)"></div>
+              @if (isMarker(fret)) {
+                <span class="marker" [class.double]="fret === 12"
+                      [style.left.%]="fretLeft(fret) + fretWidth(fret) / 2"></span>
+              }
+            }
+            @for (string of displayStrings; track string) {
+              <div class="string-row">
+                <span class="string" [class.wound]="wound(string)" [class.vibrating]="vibrating().has(string)"
+                      [style.height.px]="gauge(string)"></span>
+                <!-- Indication de l'accord devant le sillet : ○ à vide, ✕ étouffée. -->
+                @if (chordFret(string) === 0) {
+                  <span class="open-mark" aria-hidden="true">○</span>
+                } @else if (chordFret(string) === null) {
+                  <span class="muted-mark" aria-hidden="true">✕</span>
+                }
+                <button type="button" class="fret-cell open-cell" [style.left.%]="fretLeft(0)" [style.width.%]="fretWidth(0)"
+                        [attr.aria-label]="cellLabel(string, 0)" (click)="pluck(string, 0)">
+                  <span class="string-name">{{ stringNames[string] }}</span>
+                </button>
+                @for (fret of frets; track fret) {
+                  <button type="button" class="fret-cell" [style.left.%]="fretLeft(fret)" [style.width.%]="fretWidth(fret)"
+                          [attr.aria-label]="cellLabel(string, fret)" (click)="pluck(string, fret)">
+                    @if (chordFret(string) === fret || (touched()?.string === string && touched()?.fret === fret)) {
+                      <span class="finger" [class.chord-finger]="chordFret(string) === fret"></span>
+                    }
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <div class="fret-numbers" aria-hidden="true">
+            @for (fret of frets; track fret) {
+              <span [style.left.%]="fretLeft(fret) + fretWidth(fret) / 2">{{ fret }}</span>
+            }
+          </div>
+        </div>
+        <small class="hint">Cliquez une corde à une case pour la jouer. Un accord place les doigts et se gratte d'un clic ; « Gratter » le rejoue.</small>
+      </article>
+
+      <!-- ------------------------------------------------------ séquenceur -->
+      <article class="card sequencer-card">
+        <div class="row">
+          <h2>Séquenceur</h2>
+          <div class="transport">
+            <button type="button" class="play-loop" (click)="togglePlay()">
+              {{ audio.playing() ? '■ Arrêter' : '▶ Lecture en boucle' }}
+            </button>
+            <button type="button" class="secondary clear" (click)="clearPattern()">Effacer</button>
+          </div>
+        </div>
+
+        <div class="settings">
+          <label>
+            Tempo : <b class="bpm-label">{{ bpm() }} BPM</b>
+            <input type="range" class="bpm" [min]="BPM_MIN" [max]="BPM_MAX" step="1" [value]="bpm()" (input)="onBpm($event)" />
+          </label>
+          <label>
+            Note de basse
+            <select class="bass-note" [value]="bassNote()" (change)="onBassNote($event)">
+              @for (note of bassNotes; track note) {
+                <option [value]="note" [selected]="note === bassNote()">{{ noteName(note) }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="grid-scroll">
+          <table class="sequencer" aria-label="Séquenceur 16 pas">
+            <tbody>
+              @for (voice of voices; track voice) {
+                <tr>
+                  <th scope="row">{{ voiceLabels[voice] }}</th>
+                  @for (step of steps; track step) {
+                    <td>
+                      <button type="button" class="cell" [class.on]="pattern()[voice][step]"
+                              [class.current]="audio.currentStep() === step" [class.beat]="step % 4 === 0"
+                              [attr.aria-pressed]="pattern()[voice][step]"
+                              [attr.aria-label]="voiceLabels[voice] + ', pas ' + (step + 1)"
+                              (click)="toggle(voice, step)"></button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- ------------------------------------------------------ enregistrement -->
+      <article class="card record-card">
+        <h2>Enregistrer</h2>
+        @if (recordUnsupported) {
+          <p class="error record-unsupported" role="alert">{{ recordUnsupported }}</p>
+        } @else {
+          <div class="actions">
+            @if (recorder.state() === 'recording') {
+              <span class="rec">● REC {{ recorder.secondsLeft() }} s</span>
+              <button type="button" class="danger stop-rec" (click)="stopRecording()">■ Arrêter l'enregistrement</button>
+            } @else if (recorder.state() === 'encoding') {
+              <p class="encoding" role="status">Conversion en WAV…</p>
+            } @else if (recorder.state() !== 'recorded') {
+              <button type="button" class="start-rec" (click)="startRecording()">● Enregistrer</button>
+              <small class="hint">Tout ce que vous jouez (clavier et séquenceur) est enregistré, 2 minutes au plus.</small>
+            }
+          </div>
+          @if (recorder.error()) {
+            <p class="error" role="alert">{{ recorder.error() }}</p>
+          }
+
+          @if (recorder.wavUrl()) {
+            <audio class="preview" [src]="recorder.wavUrl()" controls></audio>
+            <p class="meta">{{ durationLabel() }} s · {{ sizeLabel() }} · WAV</p>
+            <label>
+              Titre
+              <input class="title-input" maxlength="200" [value]="title()" (input)="onTitle($event)" [disabled]="uploading() || added()" />
+            </label>
+            <div class="actions">
+              @if (added()) {
+                <p class="success added" role="status">✓ Ajoutée à votre bibliothèque (privée). <a routerLink="/tracks">Voir mes pistes</a></p>
+              } @else {
+                <button type="button" class="add" (click)="addToLibrary()" [disabled]="uploading()">
+                  {{ uploading() ? 'Envoi… ' + (uploadProgress() ?? 0) + ' %' : '📚 Ajouter à ma bibliothèque' }}
+                </button>
+              }
+              <a class="button download" [href]="recorder.wavUrl()" [attr.download]="fileName()"><app-icon name="upload" [size]="16" /> Télécharger</a>
+              <button type="button" class="secondary restart" (click)="restart()" [disabled]="uploading()"><app-icon name="refresh" [size]="16" /> Recommencer</button>
+            </div>
+            @if (uploadError()) {
+              <p class="error upload-error" role="alert">{{ uploadError() }}</p>
+            }
+          }
+        }
+      </article>
+    </div>
+  }
+</section>

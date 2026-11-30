@@ -1,0 +1,33 @@
+<div class="bell-wrapper">
+  <button type="button" class="bell" (click)="toggle()" [attr.aria-expanded]="open()"
+          [attr.aria-label]="'Notifications' + (notifications.unreadCount() ? ', ' + notifications.unreadCount() + ' non lue(s)' : '')">
+    <app-icon name="bell" [size]="20" />
+    @if (notifications.unreadCount() > 0) {
+      <span class="badge" aria-hidden="true">{{ badge() }}</span>
+    }
+  </button>
+
+  @if (open()) {
+    <div class="dropdown" role="dialog" aria-label="Notifications">
+      <div class="head">
+        <b>Notifications</b>
+        <button type="button" class="mark-read" (click)="markAllRead()" [disabled]="notifications.unreadCount() === 0">
+          Tout marquer comme lu
+        </button>
+      </div>
+      @if (notifications.error()) {
+        <p class="error" role="alert">{{ notifications.error() }}</p>
+      }
+      <ul>
+        @for (item of notifications.items(); track item.id) {
+          <li [class.unread]="!item.read">
+            <span class="text">{{ text(item) }}</span>
+            <small>{{ formatDate(item.createdAt) }}</small>
+          </li>
+        } @empty {
+          <li class="empty">Aucune notification.</li>
+        }
+      </ul>
+    </div>
+  }
+</div>

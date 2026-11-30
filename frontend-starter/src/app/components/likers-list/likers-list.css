@@ -1,0 +1,9 @@
+:host { display: block; }
+.likers { padding: 0.55rem 0.65rem; background: var(--red-soft); border: 1px solid rgb(225 29 46 / 0.4); border-radius: var(--radius-sm); }
+h3 { margin: 0 0 0.35rem; color: var(--red-text); font-size: 0.85rem; }
+ul { display: grid; gap: 0.25rem; max-height: 10rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; }
+.name { color: var(--text); overflow-wrap: anywhere; }
+.date, .muted { color: var(--text-muted); }
+.muted { font-size: 0.85rem; }
+.error { margin: 0; font-size: 0.85rem; }

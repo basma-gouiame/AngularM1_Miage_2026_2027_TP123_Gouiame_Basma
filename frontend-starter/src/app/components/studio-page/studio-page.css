@@ -1,0 +1,233 @@
+:host { display: block; }
+
+.studio-grid { display: grid; gap: 1rem; }
+.card h2 { margin: 0; }
+.row { flex-wrap: wrap; margin-bottom: 0.8rem; }
+.hint, .meta { color: var(--text-dim); }
+
+.transport, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.settings { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; }
+.settings label { margin: 0 0 0.6rem; }
+.settings input[type='range'] { padding: 0; }
+.settings select { padding: 0.5rem; }
+.bpm-label { color: var(--amber); }
+
+.grid-scroll { overflow-x: auto; }
+.sequencer { border-collapse: separate; border-spacing: 3px; }
+.sequencer th { padding-right: 0.6rem; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; text-align: left; white-space: nowrap; }
+/* Cases du séquenceur : pads sombres, rouges allumés, pas courant en ambre. */
+.cell { width: 1.8rem; height: 1.8rem; padding: 0; background: var(--surface-3); border: 1px solid var(--border); border-radius: 5px; }
+.cell:hover:not(:disabled) { background: var(--border-strong); box-shadow: none; }
+.cell.beat { border-color: var(--border-strong); }
+.cell.on { background: var(--red); border-color: var(--red); box-shadow: 0 0 8px rgb(225 29 46 / 0.55); }
+.cell.on:hover:not(:disabled) { background: var(--red-hover); }
+.cell.current { outline: 2px solid var(--amber); outline-offset: 1px; }
+
+.rec { padding: 0.25rem 0.6rem; color: var(--text-on-accent); font-weight: 700; background: var(--red); border-radius: var(--radius-sm); box-shadow: 0 0 14px rgb(225 29 46 / 0.7); }
+.preview { margin: 0.6rem 0 0.2rem; }
+.record-card label { max-width: 28rem; }
+
+/* ------------------------------------------------------------ instruments */
+.instrument-card h2 { margin-bottom: 0.7rem; }
+.scroll-x { overflow-x: auto; padding-bottom: 0.6rem; -webkit-overflow-scrolling: touch; }
+
+/* ------------------------------------------------------------ piano */
+.piano {
+  --w: 3rem;   /* largeur d'une touche blanche */
+  --bw: 1.9rem; /* largeur d'une touche noire */
+  position: relative;
+  display: flex;
+  width: calc(var(--whites) * var(--w));
+  padding: 0.6rem 0.6rem 0.8rem;
+  box-sizing: content-box;
+  background: linear-gradient(#202026, #0e0e11);
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--red);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), inset 0 2px 0 rgb(255 255 255 / 0.06);
+  touch-action: none; /* le doigt glisse sur les touches au lieu de faire défiler */
+  user-select: none;
+}
+.key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  padding: 0 0 0.55rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 60ms ease, background 60ms ease, box-shadow 60ms ease;
+}
+.key.white {
+  flex: 0 0 var(--w);
+  height: 11rem;
+  color: #3d5a52;
+  background: linear-gradient(#fdfefd 70%, #e8efec);
+  border: 1px solid #c9d6d1;
+  border-radius: 0 0 9px 9px;
+  box-shadow: inset 0 -6px 0 #d7e2de, 0 2px 3px #0003;
+}
+.key.black {
+  position: absolute;
+  top: 0.6rem;
+  left: calc(0.6rem + (var(--after) + 1) * var(--w) - var(--bw) / 2);
+  z-index: 1;
+  width: var(--bw);
+  height: 6.8rem;
+  color: #cfe3dc;
+  background: linear-gradient(#3a4a45, #121a17 85%);
+  border: 1px solid #0b100e;
+  border-radius: 0 0 6px 6px;
+  box-shadow: inset 0 -5px 0 #2a3631, 0 4px 6px #0006;
+}
+/* Effet d'appui : la touche s'enfonce et change de teinte. */
+.key.white.pressed, .key.white:active {
+  transform: translateY(3px);
+  background: linear-gradient(#fdeeee 55%, #f6b9bf);
+  box-shadow: inset 0 -2px 0 #e88a93, 0 1px 1px #0003;
+}
+.key.black.pressed, .key.black:active {
+  transform: translateY(3px);
+  background: linear-gradient(#a3192a, var(--red) 85%);
+  box-shadow: inset 0 -2px 0 #6e0f19, 0 1px 2px #0006;
+}
+.key-note { font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
+.key.black .key-note { font-size: 0.58rem; }
+.key-letter { font-size: 0.62rem; opacity: 0.65; }
+
+/* ------------------------------------------------------------ guitare */
+.chords { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chord { padding: 0.45rem 0.8rem; font-size: 0.9rem; color: var(--text); background: transparent; border: 1px solid var(--border-strong); }
+.chord:hover:not(:disabled) { background: var(--surface-3); border-color: var(--red); box-shadow: none; }
+.chord.active { color: var(--text-on-accent); background: var(--red); border-color: var(--red); }
+.strum { padding: 0.45rem 0.9rem; font-size: 0.9rem; color: var(--bg); background: var(--amber); border-color: var(--amber); }
+.strum:hover:not(:disabled) { color: var(--bg); background: #ffb84a; box-shadow: 0 0 18px rgb(245 165 36 / 0.45); }
+
+.neck {
+  position: relative;
+  min-width: 56rem;
+  padding: 0.3rem 0;
+  /* Bois de palissandre : dégradé chaud et léger veinage. */
+  background:
+    repeating-linear-gradient(90deg, #ffffff08 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #5a3a22, #3f2716 50%, #5a3a22);
+  border-radius: 6px;
+  border: 1px solid #1a0f08;
+  box-shadow: var(--shadow), inset 0 2px 4px #0006, inset 0 -2px 4px #0006;
+}
+/* Zone « à vide » avant le sillet : la tête du manche, plus claire. */
+.neck::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7%;
+  background: linear-gradient(180deg, #c9a272, #a77c4c);
+  border-radius: 6px 0 0 6px;
+}
+.nut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 9px;
+  margin-left: -9px;
+  background: linear-gradient(90deg, #f3ecd9, #d9ceb2);
+  box-shadow: 1px 0 3px #0005;
+}
+.fret-wire {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 3px;
+  margin-left: -1.5px;
+  background: linear-gradient(90deg, #8d969a, #eef2f3 50%, #8d969a);
+  box-shadow: 1px 0 2px #0006;
+}
+.marker {
+  position: absolute;
+  top: 50%;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin: -0.425rem 0 0 -0.425rem;
+  background: radial-gradient(circle at 35% 35%, #fffef6, #d8d2c0);
+  border-radius: 50%;
+  box-shadow: 0 1px 2px #0006;
+}
+.marker.double { margin-top: calc(-0.425rem - 2.1rem); box-shadow: 0 4.2rem 0 #e6e0cc, 0 1px 2px #0006; }
+
+.string-row { position: relative; height: 2.1rem; }
+.string {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  transform: translateY(-50%);
+  pointer-events: none;
+  /* Cordes aiguës en acier : gris brillant. */
+  background: linear-gradient(180deg, #f4f6f7, #9aa3a8 60%, #6c757a);
+  border-radius: 2px;
+  box-shadow: 0 2px 2px #0007;
+}
+/* Cordes graves filées : bronze doré, avec un léger motif d'enroulement. */
+.string.wound {
+  background:
+    repeating-linear-gradient(90deg, #0000 0 2px, #00000026 2px 3px),
+    linear-gradient(180deg, #f6dfa0, #c69a45 60%, #8f6a26);
+}
+.string.vibrating { animation: vibrate 70ms linear infinite; filter: blur(0.4px); }
+@keyframes vibrate {
+  0%, 100% { transform: translateY(-50%); }
+  25% { transform: translateY(calc(-50% - 1.5px)); }
+  75% { transform: translateY(calc(-50% + 1.5px)); }
+}
+
+/* Cases du manche : classe distincte des cases du séquenceur (.cell). Avec la
+   même classe, ce positionnement absolu s'appliquait aussi au séquenceur et
+   étirait ses cases sur toute la hauteur de la page, par-dessus les instruments. */
+.fret-cell {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.fret-cell:hover { background: #ffffff14; }
+.fret-cell:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+.open-cell { justify-items: start; padding-left: 0.35rem; }
+.string-name { color: #3b2412; font-size: 0.7rem; font-weight: 700; }
+.finger {
+  width: 1.35rem;
+  height: 1.35rem;
+  background: radial-gradient(circle at 35% 35%, #ff6b77, var(--red));
+  border: 2px solid #e8f5f0;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px #0008;
+}
+.finger:not(.chord-finger) { background: radial-gradient(circle at 35% 35%, #f0c060, #c98a20); }
+.open-mark, .muted-mark {
+  position: absolute;
+  top: 50%;
+  left: calc(7% - 1.3rem);
+  z-index: 4;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+.open-mark { color: var(--success); }
+.muted-mark { color: var(--red-text); }
+.fret-numbers { position: relative; min-width: 56rem; height: 1.2rem; margin-top: 0.3rem; color: var(--text-dim); font-size: 0.75rem; }
+.fret-numbers span { position: absolute; transform: translateX(-50%); }
+
+.with-icon { display: flex; align-items: center; gap: 0.55rem; }
+.with-icon app-icon { color: var(--red-text); }

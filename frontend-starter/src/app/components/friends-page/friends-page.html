@@ -1,0 +1,108 @@
+<section>
+  <div class="hero hero-community">
+    <p class="eyebrow">COMMUNAUTÉ</p>
+    <h1>Amis</h1>
+    <p>Invitez d'autres musiciens pour pouvoir partager vos pistes avec eux.</p>
+  </div>
+
+  @if (notice(); as current) {
+    <p class="notice" [class.error]="current.kind === 'error'" [class.success]="current.kind === 'success'"
+       [attr.role]="current.kind === 'error' ? 'alert' : 'status'">
+      {{ current.text }}
+    </p>
+  }
+
+  <div class="grid friends-grid">
+    <article class="card search-card">
+      <h2>Trouver un utilisateur</h2>
+      <div class="search" role="search">
+        <label for="user-search" class="visually-hidden">Rechercher un utilisateur par son nom</label>
+        <input id="user-search" type="search" [formControl]="query" autocomplete="off" maxlength="100"
+               placeholder="Nom d'un utilisateur…" />
+        @if (queryText()) {
+          <button type="button" class="clear" (click)="clearSearch()" aria-label="Effacer la recherche">✕</button>
+        }
+      </div>
+
+      @if (searchError()) {
+        <p class="error" role="alert">{{ searchError() }}</p>
+      } @else if (queryText().trim().length > 0 && queryText().trim().length < minLength) {
+        <p class="muted">Saisissez au moins {{ minLength }} caractères.</p>
+      } @else if (searching()) {
+        <p class="muted">Recherche…</p>
+      } @else if (searchedTerm().length >= minLength) {
+        <ul class="people results">
+          @for (result of results(); track result.id) {
+            <li>
+              <span class="person"><app-avatar [userId]="result.id" [name]="result.name" /><span class="name">{{ result.name }}</span></span>
+              <button type="button" class="relation" [attr.data-relation]="result.relation"
+                      [disabled]="!relationActions[result.relation].actionable || busyId() === result.id"
+                      (click)="actOnResult(result)">
+                {{ busyId() === result.id ? '…' : relationActions[result.relation].label }}
+              </button>
+            </li>
+          } @empty {
+            <li class="muted empty">Aucun utilisateur trouvé pour « {{ searchedTerm() }} ».</li>
+          }
+        </ul>
+      }
+    </article>
+
+    <div class="lists">
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <article class="card">
+        <h2>Mes amis <span class="count">{{ friends().length }}</span></h2>
+        <ul class="people friends">
+          @for (friend of friends(); track friend.id) {
+            <li>
+              <span class="person"><app-avatar [userId]="friend.id" [name]="friend.name" /><span class="name">{{ friend.name }}</span></span>
+              <button type="button" class="danger" (click)="remove(friend)" [disabled]="busyId() === friend.id"
+                      [attr.aria-label]="'Retirer ' + friend.name + ' de vos amis'">
+                {{ busyId() === friend.id ? '…' : 'Retirer' }}
+              </button>
+            </li>
+          } @empty {
+            <li class="muted empty">{{ loading() ? 'Chargement…' : "Vous n'avez pas encore d'amis." }}</li>
+          }
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Invitations reçues <span class="count">{{ received().length }}</span></h2>
+        <ul class="people received">
+          @for (request of received(); track request.id) {
+            <li>
+              <span class="person"><app-avatar [userId]="request.user.id" [name]="request.user.name" /><span class="name">{{ request.user.name }}</span></span>
+              <span class="actions">
+                <button type="button" (click)="accept(request)" [disabled]="busyId() === request.id"
+                        [attr.aria-label]="'Accepter l\'invitation de ' + request.user.name">Accepter</button>
+                <button type="button" class="secondary" (click)="decline(request)" [disabled]="busyId() === request.id"
+                        [attr.aria-label]="'Refuser l\'invitation de ' + request.user.name">Refuser</button>
+              </span>
+            </li>
+          } @empty {
+            <li class="muted empty"><app-icon name="send" [size]="22" /><span>{{ loading() ? 'Chargement…' : 'Aucune invitation reçue.' }}</span></li>
+          }
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Invitations envoyées <span class="count">{{ sent().length }}</span></h2>
+        <ul class="people sent">
+          @for (request of sent(); track request.id) {
+            <li>
+              <span class="person"><app-avatar [userId]="request.user.id" [name]="request.user.name" /><span class="name">{{ request.user.name }}</span></span>
+              <button type="button" class="secondary" (click)="cancel(request)" [disabled]="busyId() === request.id"
+                      [attr.aria-label]="'Annuler l\'invitation à ' + request.user.name">Annuler</button>
+            </li>
+          } @empty {
+            <li class="muted empty"><app-icon name="send" [size]="22" /><span>{{ loading() ? 'Chargement…' : 'Aucune invitation en attente.' }}</span></li>
+          }
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>

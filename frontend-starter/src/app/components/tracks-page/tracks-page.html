@@ -1,17 +1,46 @@
 <section>
-  <div class="hero">
-    <p class="eyebrow">MA BIBLIOTHÈQUE</p>
-    <h1>Backing tracks</h1>
+  <div class="hero hero-library">
+    <p class="eyebrow">Ma bibliothèque</p>
+    <h1>Backing Tracks</h1>
     <p>Importez, retrouvez et écoutez vos morceaux de travail.</p>
+    <div class="hero-actions">
+      <button type="button" class="start-listening" (click)="startListening()" [disabled]="tracks().length === 0">
+        <app-icon name="play" [filled]="true" [size]="18" /> Commencer à écouter
+      </button>
+    </div>
   </div>
 
+  <app-recent-tracks
+    [tracks]="recent()"
+    [loading]="recentLoading()"
+    [error]="recentError()"
+    [currentUserId]="currentUserId()"
+    [playingId]="playingId()"
+    (play)="play($event)"
+  />
+
   <div class="grid">
-    <article class="card">
-      <h2>Importer</h2>
-      <label>Titre<input [formControl]="title" /></label>
+    <article class="card import-card">
+      <!-- Zone d'import : glisser-déposer ou clic (même validation et même envoi). -->
+      <div class="dropzone" [class.dragging]="dragging()"
+           (dragenter)="onDragOver($event)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+        <app-icon name="upload" [size]="52" class="drop-icon" />
+        <h2>Importer vos pistes</h2>
+        <p class="drop-hint">Glissez-déposez votre fichier ou cliquez pour parcourir</p>
+        <label class="file-button">
+          <app-icon name="folder" [size]="20" />
+          <span>{{ file ? file.name : 'Choisir un fichier' }}</span>
+          <input class="visually-hidden" type="file" accept="audio/*" (change)="choose($event)" [disabled]="uploading()" />
+        </label>
+        <small class="formats">Formats acceptés : MP3, WAV, OGG, M4A, 25 Mo max</small>
+      </div>
+      <label>Titre<input [formControl]="title" placeholder="Titre de la piste (facultatif)" /></label>
       <label>
-        Fichier audio
-        <input type="file" accept="audio/*" (change)="choose($event)" [disabled]="uploading()" />
+        <span class="label-with-icon"><app-icon name="lock" [size]="18" /> Visibilité</span>
+        <select [formControl]="uploadVisibility" name="visibility">
+          <option value="private">Privée (moi seulement)</option>
+          <option value="public">Publique (tous les utilisateurs)</option>
+        </select>
       </label>
 
       @if (uploadError()) {
@@ -27,57 +56,167 @@
         <small>{{ uploadProgress() ?? 0 }} %</small>
       }
 
-      <button type="button" (click)="upload()" [disabled]="!file || uploading()">
-        {{ uploading() ? 'Envoi en cours…' : 'Envoyer' }}
+      <button type="button" class="send" (click)="upload()" [disabled]="!file || uploading()">
+        <app-icon name="upload" [size]="18" /> {{ uploading() ? 'Envoi en cours…' : 'Envoyer' }}
       </button>
     </article>
 
     <article class="card">
-      <div class="row">
-        <h2>Mes pistes</h2>
-        <button type="button" (click)="load()" [disabled]="loading()">Actualiser</button>
+      <div class="tabs" role="tablist" aria-label="Bibliothèque">
+        <button type="button" role="tab" class="tab" [class.active]="isTab('mine')"
+                [attr.aria-selected]="isTab('mine')" (click)="setScope('mine')"><app-icon name="music" /> Mes pistes</button>
+        <button type="button" role="tab" class="tab" [class.active]="isTab('shared')"
+                [attr.aria-selected]="isTab('shared')" (click)="setScope('shared')"><app-icon name="users" /> Partagées avec moi</button>
+        <button type="button" role="tab" class="tab" [class.active]="isTab('public')"
+                [attr.aria-selected]="isTab('public')" (click)="setScope('public')"><app-icon name="globe" /> Public</button>
+        <button type="button" role="tab" class="tab recordings-tab" [class.active]="recordingsTab()"
+                [attr.aria-selected]="recordingsTab()" (click)="showRecordings()"><app-icon name="wave" /> Enregistrements</button>
       </div>
 
-      @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
-      }
-      @if (loading()) {
-        <p>Chargement…</p>
-      }
+      @if (recordingsTab()) {
+        <app-recordings-list />
+      } @else {
+        <div class="row">
+          <h2>{{ listTitle() }}</h2>
+          <button type="button" class="refresh" (click)="load()" [disabled]="loading()"><app-icon name="refresh" [size]="18" /> Actualiser</button>
+        </div>
 
-      <div class="tracks-grid">
-        @for (track of tracks(); track track.id) {
-          <article class="track-card" [class.playing]="playingId() === track.id">
-            <div class="track-main">
-              <b>{{ track.title }}</b>
-              <small>{{ track.originalName }}</small>
-              <small>{{ track.mimeType }} · {{ formatSize(track.size) }} · {{ formatDate(track.createdAt) }}</small>
-            </div>
-            <div class="track-actions">
-              <button type="button" (click)="play(track)" [attr.aria-label]="'Lire ' + track.title">▶</button>
-              <button
-                type="button"
-                class="danger"
-                (click)="remove(track)"
-                [disabled]="deletingId() === track.id"
-                [attr.aria-label]="'Supprimer ' + track.title"
-              >
-                {{ deletingId() === track.id ? '…' : '🗑' }}
-              </button>
-            </div>
-          </article>
-        } @empty {
-          @if (!loading()) {
-            <p>Aucune piste pour l'instant.</p>
+        <div class="search" role="search">
+          <label for="track-search" class="visually-hidden">Rechercher une piste</label>
+          <input
+            id="track-search"
+            type="search"
+            [formControl]="query"
+            placeholder="Rechercher par titre ou nom de fichier…"
+            autocomplete="off"
+            maxlength="100"
+          />
+          @if (queryText() || searchTerm()) {
+            <button type="button" class="clear" (click)="clearSearch()" aria-label="Effacer la recherche">✕</button>
           }
-        }
-      </div>
+        </div>
 
-      <div class="pager">
-        <button type="button" (click)="go(page() - 1)" [disabled]="page() === 1">Préc.</button>
-        <span>Page {{ page() }} / {{ pages() }}</span>
-        <button type="button" (click)="go(page() + 1)" [disabled]="page() === pages()">Suiv.</button>
-      </div>
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        @if (loading()) {
+          <p>Chargement…</p>
+        }
+
+        <div class="tracks-grid">
+          @for (track of tracks(); track track.id) {
+            <article class="track-card" [class.playing]="playingId() === track.id">
+              <div class="track-main">
+                <b>{{ track.title }}</b>
+                <span class="badges">
+                  @if (!isOwner(track) && track.visibility !== 'public') {
+                    <!-- Une piste privée d'autrui n'est lisible que si elle m'est partagée. -->
+                    <span class="badge shared"><app-icon name="users" [size]="13" /> Partagée avec vous</span>
+                  } @else {
+                    <span class="badge" [class.public]="track.visibility === 'public'">
+                      <app-icon [name]="track.visibility === 'public' ? 'globe' : 'lock'" [size]="13" />
+                      {{ track.visibility === 'public' ? 'Publique' : 'Privée' }}
+                    </span>
+                  }
+                  @if (isOwner(track) && track.sharedCount) {
+                    <span class="badge shared shared-count"><app-icon name="users" [size]="13" /> partagée avec {{ track.sharedCount }}</span>
+                  }
+                </span>
+                @if (!isOwner(track)) {
+                  <small class="owner">par {{ track.ownerName ?? 'un autre utilisateur' }}</small>
+                }
+                <small class="file" [title]="track.originalName">{{ track.originalName }}</small>
+                <small class="info">{{ formatSize(track.size) }} · {{ formatDate(track.createdAt) }}</small>
+              </div>
+              <div class="track-actions">
+                <button type="button" class="play" (click)="play(track)" [attr.aria-label]="'Lire ' + track.title"><app-icon name="play" [filled]="true" [size]="16" /></button>
+              <span class="like-group">
+                <button type="button" class="like" [class.liked]="track.likedByMe" [attr.aria-pressed]="!!track.likedByMe"
+                        (click)="toggleLike(track)" [disabled]="likingId() === track.id"
+                        [attr.aria-label]="(track.likedByMe ? 'Je n’aime plus ' : 'J’aime ') + track.title">
+                  <app-icon name="heart" [filled]="!!track.likedByMe" [size]="17" />
+                </button>
+                @if (isOwner(track)) {
+                  <!-- Sur mes pistes : le compteur ouvre « Aimé par … » (réservé au propriétaire côté serveur). -->
+                  <button type="button" class="like-count likers-toggle" [attr.aria-expanded]="openLikers().has(track.id)"
+                          (click)="toggleLikers(track)" [attr.aria-label]="'Voir qui a aimé ' + track.title">
+                    {{ track.likeCount ?? 0 }}
+                  </button>
+                } @else {
+                  <span class="like-count" [attr.aria-label]="(track.likeCount ?? 0) + ' j’aime'">{{ track.likeCount ?? 0 }}</span>
+                }
+              </span>
+              <button type="button" class="comments-toggle" [class.open]="openComments().has(track.id)"
+                      [attr.aria-expanded]="openComments().has(track.id)" (click)="toggleComments(track)"
+                      [attr.aria-label]="'Commentaires de ' + track.title">
+                <app-icon name="comment" [size]="17" />{{ commentCounts()[track.id] !== undefined ? ' ' + commentCounts()[track.id] : '' }}
+              </button>
+                <!-- Toute piste affichée ici m'est lisible : le serveur l'a déjà filtrée. -->
+                <a class="sing-link" [routerLink]="['/tracks', track.id, 'playback']" [queryParams]="{ title: track.title }"
+                   [attr.aria-label]="'Enregistrer une vidéo sur ' + track.title" title="Play-back : se filmer sur cette piste"><app-icon name="video" [size]="16" /> Enregistrer</a>
+                @if (isOwner(track)) {
+                  <button
+                    type="button"
+                    class="lock share-btn"
+                    (click)="openShare(track)"
+                    [attr.aria-label]="'Partager ' + track.title"
+                    title="Partager"
+                  ><app-icon name="share" [size]="17" /></button>
+                  <button
+                    type="button"
+                    class="lock"
+                    (click)="toggleVisibility(track)"
+                    [disabled]="updatingId() === track.id"
+                    [attr.aria-label]="(track.visibility === 'public' ? 'Rendre privée ' : 'Rendre publique ') + track.title"
+                    [title]="track.visibility === 'public' ? 'Rendre privée' : 'Rendre publique'"
+                  >
+                    @if (updatingId() === track.id) { … } @else {
+                      <app-icon [name]="track.visibility === 'public' ? 'globe' : 'lock'" [size]="17" />
+                    }
+                  </button>
+                  <button
+                    type="button"
+                    class="danger"
+                    (click)="remove(track)"
+                    [disabled]="deletingId() === track.id"
+                    [attr.aria-label]="'Supprimer ' + track.title"
+                  >
+                    @if (deletingId() === track.id) { … } @else { <app-icon name="trash" [size]="17" /> }
+                  </button>
+                }
+              </div>
+              @if (openLikers().has(track.id)) {
+                <app-likers-list [trackId]="track.id" />
+              }
+              @if (openComments().has(track.id)) {
+                <app-comments-panel [trackId]="track.id" (count)="onCommentCount(track.id, $event)" />
+              }
+            </article>
+          } @empty {
+            @if (!loading() && !error()) {
+              @if (searchTerm()) {
+                <p class="empty no-results" role="status">
+                  Aucun résultat pour « {{ searchTerm() }} » {{ scopeLabel() }}.
+                </p>
+              } @else {
+                <div class="empty-state">
+                  <span class="empty-icon"><app-icon name="music" [size]="30" /></span>
+                  <p class="empty">{{ emptyLabel() }}</p>
+                  @if (scope() === 'mine') {
+                    <p class="empty-hint">Importez vos premiers morceaux pour commencer.</p>
+                  }
+                </div>
+              }
+            }
+          }
+        </div>
+
+        <div class="pager">
+          <button type="button" (click)="go(page() - 1)" [disabled]="page() === 1">Préc.</button>
+          <span>Page {{ page() }} / {{ pages() }}</span>
+          <button type="button" (click)="go(page() + 1)" [disabled]="page() === pages()">Suiv.</button>
+        </div>
+      }
 
       @if (audioError()) {
         <p class="error" role="alert">{{ audioError() }}</p>
@@ -87,6 +226,10 @@
       }
     </article>
   </div>
+
+  @if (sharingTrack(); as sharing) {
+    <app-share-dialog [track]="sharing" (changed)="onShareChanged($event)" (closed)="closeShare()" />
+  }
 
   @if (notice(); as current) {
     <div class="snackbar" [class.error]="current.kind === 'error'" [class.success]="current.kind === 'success'" role="status">

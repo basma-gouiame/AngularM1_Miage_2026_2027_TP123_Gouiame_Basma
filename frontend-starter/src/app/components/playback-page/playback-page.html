@@ -1,0 +1,120 @@
+<section class="playback-page">
+  <p class="back"><a routerLink="/tracks">← Bibliothèque</a></p>
+
+  <div class="hero hero-library">
+    <p class="eyebrow">PLAY-BACK</p>
+    <h1>{{ title() || 'Piste' }}</h1>
+    <p>Filmez-vous pendant que la musique joue : la vidéo contient votre image et le son de la piste. Le micro n'est pas utilisé.</p>
+  </div>
+
+  @if (unsupported) {
+    <p class="error unsupported" role="alert">{{ unsupported }}</p>
+  } @else if (loading()) {
+    <p>Chargement de la piste…</p>
+  } @else if (loadError()) {
+    <p class="error" role="alert">{{ loadError() }}</p>
+  } @else {
+    <!-- Lecteur sans contrôles : la page pilote la musique (départ synchronisé, arrêt). -->
+    <audio #music [src]="audioUrl()" preload="auto" (loadedmetadata)="onMetadata()" (ended)="onMusicEnded()"></audio>
+
+    <div class="studio">
+      <article class="card">
+        <h2>Caméra</h2>
+        <div class="stage">
+          @if (recorder.stream()) {
+            <video #preview class="preview" autoplay muted playsinline></video>
+          } @else {
+            <p class="placeholder">Caméra éteinte</p>
+          }
+          @if (state() === 'countdown') {
+            <span class="overlay countdown" aria-live="assertive">{{ recorder.secondsLeft() }}</span>
+          }
+          @if (state() === 'recording') {
+            <span class="overlay rec">● REC {{ recorder.secondsLeft() }} s</span>
+          }
+        </div>
+
+        <div class="start-point">
+          <label for="start-at">
+            Commencer la musique à <b class="start-label">{{ formatClock(startSec()) }}</b>
+            <small>/ {{ formatClock(durationSec()) }}</small>
+          </label>
+          <input id="start-at" type="range" min="0" step="1"
+                 [max]="durationSec()" [value]="startSec()" [disabled]="busy()"
+                 (input)="onStartInput($event)" />
+          <button type="button" class="secondary listen" (click)="togglePreview()" [disabled]="busy()">
+            {{ previewing() ? '■ Arrêter l’écoute' : '▶ Écouter à partir d’ici' }}
+          </button>
+        </div>
+
+        @if (recorder.error()) {
+          <p class="error" role="alert">{{ recorder.error() }}</p>
+        }
+        @if (startError()) {
+          <p class="error start-error" role="alert">{{ startError() }}</p>
+        }
+        @if (notice()) {
+          <p class="success" role="status">{{ notice() }}</p>
+        }
+
+        <div class="actions">
+          @if (canEnableCamera()) {
+            <button type="button" class="enable" (click)="enableCamera()">
+              {{ state() === 'error' ? 'Réessayer' : 'Activer la caméra' }}
+            </button>
+          }
+          @if (state() === 'requesting') {
+            <p class="hint">Autorisez l'accès à la caméra…</p>
+          }
+          @if (canStart()) {
+            <button type="button" class="start" (click)="start()">● Démarrer (3-2-1)</button>
+          }
+          @if (busy()) {
+            <button type="button" class="danger stop" (click)="stop()">■ Arrêter</button>
+          }
+        </div>
+        <small class="hint">Casque conseillé. L'enregistrement s'arrête à la fin de la piste (5 min au plus).</small>
+      </article>
+
+      <article class="card">
+        <h2>Aperçu</h2>
+        @if (recorder.recordingUrl()) {
+          <video class="playback" [src]="recorder.recordingUrl()" controls playsinline></video>
+          <p class="meta">{{ durationLabel() }} s · {{ sizeLabel() }} · {{ recorder.recording()?.type }}</p>
+          <div class="save-box">
+            <label for="save-title">Titre de l'enregistrement</label>
+            <input id="save-title" maxlength="120" [value]="saveTitle()" (input)="onSaveTitle($event)"
+                   [placeholder]="'Play-back — ' + (title() || 'piste')" [disabled]="saving() || saved()" />
+            @if (saved()) {
+              <p class="success saved" role="status">
+                ✓ Enregistrée dans vos enregistrements.
+                <a routerLink="/tracks" [queryParams]="{ tab: 'recordings' }">Voir mes enregistrements</a>
+              </p>
+            } @else {
+              <button type="button" class="save" (click)="save()" [disabled]="saving()">
+                {{ saving() ? 'Envoi… ' + (saveProgress() ?? 0) + ' %' : 'Enregistrer dans mes enregistrements' }}
+              </button>
+            }
+            @if (saving()) {
+              <div class="progress" role="progressbar" [attr.aria-valuenow]="saveProgress()" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" [style.width.%]="saveProgress() ?? 0"></div>
+              </div>
+            }
+            @if (saveError()) {
+              <p class="error save-error" role="alert">{{ saveError() }}</p>
+            }
+          </div>
+          <div class="actions">
+            <button type="button" class="secondary restart" (click)="restart()" [disabled]="saving()"><app-icon name="refresh" [size]="16" /> Recommencer</button>
+            <a class="button download" [href]="recorder.recordingUrl()" [attr.download]="fileName()"><app-icon name="upload" [size]="16" /> Télécharger</a>
+            <button type="button" class="danger discard" (click)="discard()" [disabled]="saving()"><app-icon name="trash" [size]="16" /> Jeter</button>
+          </div>
+        } @else {
+          <div class="stage empty-preview">
+            <p class="placeholder">La vidéo apparaîtra ici après l'enregistrement.</p>
+          </div>
+        }
+      </article>
+    </div>
+  }
+</section>

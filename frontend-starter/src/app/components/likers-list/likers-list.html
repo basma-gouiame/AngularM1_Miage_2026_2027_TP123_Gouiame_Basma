@@ -1,0 +1,19 @@
+<section class="likers" aria-label="Personnes qui ont aimé la piste">
+  <h3><app-icon name="heart" [filled]="true" [size]="15" /> Aimé par…</h3>
+  @if (loading()) {
+    <p class="muted">Chargement…</p>
+  } @else if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else {
+    <ul>
+      @for (liker of likers(); track liker.id) {
+        <li>
+          <b class="name">{{ liker.name }}</b>
+          <small class="date">{{ formatDate(liker.createdAt) }}</small>
+        </li>
+      } @empty {
+        <li class="muted empty">Personne n'a encore aimé cette piste.</li>
+      }
+    </ul>
+  }
+</section>

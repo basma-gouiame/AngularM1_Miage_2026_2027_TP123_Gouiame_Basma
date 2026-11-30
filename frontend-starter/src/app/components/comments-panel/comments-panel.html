@@ -1,0 +1,41 @@
+<section class="comments" aria-label="Commentaires">
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (loading() && comments().length === 0) {
+    <p class="muted">Chargement…</p>
+  } @else {
+    <ul class="list">
+      @for (comment of comments(); track comment.id) {
+        <li class="comment">
+          <div class="meta">
+            <b class="author">{{ comment.author.name }}</b>
+            <small>{{ formatDate(comment.createdAt) }}</small>
+            @if (comment.canDelete) {
+              <button type="button" class="delete" (click)="remove(comment)" [disabled]="deletingId() === comment.id"
+                      [attr.aria-label]="'Supprimer le commentaire de ' + comment.author.name">
+                @if (deletingId() === comment.id) { … } @else { <app-icon name="trash" [size]="15" /> }
+              </button>
+            }
+          </div>
+          <!-- Interpolation uniquement : le texte n'est jamais interprété comme du HTML. -->
+          <p class="text">{{ comment.text }}</p>
+        </li>
+      } @empty {
+        <li class="muted empty">Aucun commentaire pour l'instant.</li>
+      }
+    </ul>
+  }
+
+  <div class="composer">
+    <label class="visually-hidden" [attr.for]="'comment-' + trackId()">Votre commentaire</label>
+    <textarea [id]="'comment-' + trackId()" rows="2" [attr.maxlength]="max" placeholder="Écrire un commentaire…"
+              [value]="draft()" (input)="onDraft($event)" [disabled]="posting()"></textarea>
+    <div class="composer-row">
+      <small class="counter" [class.low]="remaining() < 50">{{ remaining() }} / {{ max }}</small>
+      <button type="button" class="post" (click)="post()" [disabled]="!canPost()">
+        {{ posting() ? 'Envoi…' : 'Publier' }}
+      </button>
+    </div>
+  </div>
+</section>

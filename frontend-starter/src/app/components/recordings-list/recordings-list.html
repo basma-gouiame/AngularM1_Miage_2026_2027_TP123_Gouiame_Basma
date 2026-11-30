@@ -1,0 +1,56 @@
+<div class="row">
+  <h2>Mes enregistrements</h2>
+  <button type="button" (click)="load()" [disabled]="loading()">Actualiser</button>
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (notice()) {
+  <p class="success" role="status">{{ notice() }}</p>
+}
+
+@if (videoUrl()) {
+  <div class="player">
+    <video class="video" [src]="videoUrl()" controls autoplay playsinline></video>
+    <button type="button" class="secondary close-player" (click)="closePlayer()">Fermer le lecteur</button>
+  </div>
+}
+
+@if (loading() && items().length === 0) {
+  <p>Chargement…</p>
+}
+
+<div class="recordings-grid">
+  @for (item of items(); track item.id) {
+    <article class="recording-card" [class.playing]="playingId() === item.id">
+      <div class="info">
+        <b class="title">{{ item.title }}</b>
+        <small class="track"><app-icon name="music" [size]="14" /> {{ item.trackTitle }}</small>
+        <small>{{ formatDuration(item.durationMs) }} · {{ formatSize(item.size) }} · {{ formatDate(item.createdAt) }}</small>
+      </div>
+      <div class="actions">
+        <button type="button" class="play" (click)="play(item)" [disabled]="loadingVideoId() === item.id"
+                [attr.aria-label]="'Lire ' + item.title">
+          {{ loadingVideoId() === item.id ? '…' : '▶ Lire' }}
+        </button>
+        <button type="button" class="danger delete" (click)="remove(item)" [disabled]="deletingId() === item.id"
+                [attr.aria-label]="'Supprimer ' + item.title">
+          @if (deletingId() === item.id) { … } @else { <app-icon name="trash" [size]="16" /> }
+        </button>
+      </div>
+    </article>
+  } @empty {
+    @if (!loading() && !error()) {
+      <p class="empty">Aucun enregistrement. Utilisez « 🎥 Enregistrer » sur une piste pour en créer un.</p>
+    }
+  }
+</div>
+
+@if (pages() > 1) {
+  <div class="pager">
+    <button type="button" (click)="go(page() - 1)" [disabled]="page() === 1">Préc.</button>
+    <span>Page {{ page() }} / {{ pages() }}</span>
+    <button type="button" (click)="go(page() + 1)" [disabled]="page() === pages()">Suiv.</button>
+  </div>
+}

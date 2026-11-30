@@ -1,0 +1,25 @@
+# Secrets : jamais de .env, quel que soit le dossier (seul l'exemple est suivi).
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Réglages locaux des assistants (peuvent contenir des chemins ou jetons personnels).
+.claude/settings.local.json
+
+# Dépendances, builds, caches, journaux.
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+npm-debug.log*
+
+# Systèmes et éditeurs.
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

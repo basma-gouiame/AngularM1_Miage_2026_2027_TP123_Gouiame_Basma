@@ -1,1 +1,58 @@
-:host { display: block; max-width: 700px; margin: 0 auto; }
+:host { display: block; }
+
+.profile-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.2fr);
+  gap: 2.5rem;
+  align-items: center;
+  padding: 2.4rem;
+}
+.identity { display: grid; justify-items: center; gap: 0.5rem; text-align: center; }
+
+/* Grande photo ronde à contour rouge, crayon d'édition. */
+.photo { position: relative; margin-bottom: 0.6rem; }
+.photo app-avatar,
+.photo .preview {
+  --avatar-size: 9rem;
+  display: grid;
+  place-items: center;
+  width: 9rem;
+  height: 9rem;
+  object-fit: cover;
+  border: 3px solid var(--red);
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px rgb(224 23 77 / 0.15), var(--glow-red);
+}
+.edit {
+  position: absolute;
+  right: 0.2rem;
+  bottom: 0.2rem;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: 0;
+  color: #fff;
+  background: var(--gradient-red);
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.edit:focus-within { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+.name { margin: 0; font-size: 1.7rem; }
+.email, .since { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; color: var(--text-muted); }
+.photo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.6rem; }
+.delete-photo { margin-top: 0.6rem; }
+.hint { color: var(--text-dim); }
+
+.divider { align-self: stretch; width: 1px; background: var(--border); }
+
+.name-form { display: grid; gap: 0.4rem; }
+.name-form h2 { margin: 0 0 0.4rem; }
+.name-form .save { width: 100%; margin-top: 0.5rem; }
+
+@media (max-width: 820px) {
+  .profile-card { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; padding: 1.6rem; }
+  .divider { width: auto; height: 1px; }
+}

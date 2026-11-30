@@ -1,0 +1,67 @@
+:host { display: block; }
+
+.friends-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+.lists { display: grid; gap: 1rem; }
+.lists .card h2, .search-card h2 { margin-top: 0; }
+
+.people { margin: 0; padding: 0; list-style: none; }
+.people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.people li:last-child { border-bottom: 0; }
+.people .name { min-width: 0; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.people .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; flex-shrink: 0; }
+.people button { flex-shrink: 0; padding: 0.42rem 0.8rem; }
+
+/* Compteur à côté des titres de section. */
+.count {
+  display: inline-block;
+  min-width: 1.6rem;
+  margin-left: 0.3rem;
+  padding: 0 0.45rem;
+  color: var(--text-on-accent);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  vertical-align: middle;
+  background: var(--red);
+  border-radius: var(--radius-pill);
+}
+
+/* Relations déjà établies : bouton désactivé mais lisible. */
+button.relation[data-relation='friend'],
+button.relation[data-relation='request-sent'] {
+  color: var(--text-muted);
+  background: var(--surface-3);
+  border-color: var(--border);
+  opacity: 1;
+}
+
+.search { position: relative; display: flex; align-items: center; margin: 0.6rem 0; }
+.search input { flex: 1; min-width: 0; padding-right: 2.6rem; }
+.search .clear { position: absolute; right: 0.35rem; padding: 0.3rem 0.55rem; color: var(--text-muted); background: transparent; border: 0; }
+.search .clear:hover:not(:disabled) { color: var(--text); background: var(--surface-3); box-shadow: none; }
+
+.notice { padding: 0.7rem 1rem; color: var(--text); background: var(--success-soft); border: 1px solid rgb(79 209 139 / 0.35); border-radius: var(--radius); }
+.notice.error { color: var(--text); background: var(--red-soft); border-color: rgb(225 29 46 / 0.45); }
+.muted { color: var(--text-dim); }
+.people .empty { display: block; }
+
+@media (max-width: 720px) {
+  .friends-grid { display: block; }
+  .search-card { margin-bottom: 1rem; }
+}
+
+/* Avatars et listes (maquette « Amis ») */
+.person { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.person app-avatar { --avatar-size: 2.5rem; }
+.people .empty { display: flex; align-items: center; gap: 0.6rem; }
+.people .empty app-icon { color: var(--red-text); }
+.lists .card h2, .search-card h2 { display: flex; align-items: center; gap: 0.5rem; }

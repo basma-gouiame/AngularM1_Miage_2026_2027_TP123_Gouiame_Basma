@@ -1,0 +1,54 @@
+:host { display: block; }
+
+.studio { grid-template-columns: 1fr 1fr; }
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin: 0.8rem 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+}
+
+.preview,
+.playback {
+  width: 100%;
+  border-radius: 12px;
+  background: #000;
+}
+
+/* Effet miroir : plus naturel pour se voir pendant qu'on joue. */
+.preview { height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+.stage .placeholder { color: var(--text-muted); }
+
+.overlay {
+  position: absolute;
+  color: white;
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.overlay.countdown { font-size: 5rem; }
+.overlay.rec { top: 0.75rem; left: 0.75rem; padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); background: var(--red); font-size: 0.9rem; text-shadow: none; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1rem;
+  color: white;
+  background: var(--red);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+
+.placeholder, .meta, .format { color: var(--text-dim); }
+code { overflow-wrap: anywhere; }
+
+@media (max-width: 720px) {
+  .studio { display: block; }
+}

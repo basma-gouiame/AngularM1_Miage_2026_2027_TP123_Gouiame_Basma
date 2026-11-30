@@ -1,20 +1,90 @@
-<header>
-  <div>
-    <b>Guitar Practice Cloud</b>
-    <small>Le cloud qui manque à votre ampli</small>
-  </div>
-  <nav aria-label="Navigation principale">
-    <a routerLink="/tracks">Backing tracks</a>
-    @if (auth.currentUser(); as user) {
-      <a routerLink="/profile">Profil ({{ user.name }})</a>
-      <button type="button" (click)="logout()">Déconnexion</button>
-    } @else {
-      <a routerLink="/login">Connexion</a>
-      <a routerLink="/register">Inscription</a>
-    }
-  </nav>
-</header>
+@if (auth.currentUser(); as user) {
+  <div class="shell" [class.menu-open]="menuOpen()">
+    <!-- ------------------------------------------------------ barre latérale -->
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" routerLink="/tracks" (click)="closeMenu()">
+        <svg class="brand-logo" viewBox="0 0 64 44" aria-hidden="true">
+          <defs><linearGradient id="logo-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3d6e" /><stop offset="1" stop-color="#d1123f" /></linearGradient></defs>
+          <path fill="url(#logo-grad)" d="M50 18a12 12 0 0 0-22.6-5.6A10 10 0 0 0 12 21a9 9 0 0 0 1 18h36a10.5 10.5 0 0 0 1-21z" />
+          <path stroke="#1a0b10" stroke-width="3.2" stroke-linecap="round" d="M22 36v-6M28 36V24M34 36V20M40 36v-9M46 36v-5" />
+        </svg>
+        <span>Guitar Practice<br />Cloud</span>
+      </a>
 
-<main>
-  <router-outlet />
-</main>
+      <nav class="side-nav" aria-label="Navigation principale">
+        <a routerLink="/tracks" routerLinkActive="active" [routerLinkActiveOptions]="exact" (click)="closeMenu()">
+          <app-icon name="home" /><span>Accueil</span></a>
+        <a routerLink="/tracks" [queryParams]="{ tab: 'mine' }" routerLinkActive="active" [routerLinkActiveOptions]="exact" (click)="closeMenu()">
+          <app-icon name="music" /><span>Mes pistes</span></a>
+        <a routerLink="/tracks" [queryParams]="{ tab: 'shared' }" routerLinkActive="active" [routerLinkActiveOptions]="exact" (click)="closeMenu()">
+          <app-icon name="users" /><span>Partagées avec moi</span></a>
+        <a routerLink="/tracks" [queryParams]="{ tab: 'public' }" routerLinkActive="active" [routerLinkActiveOptions]="exact" (click)="closeMenu()">
+          <app-icon name="globe" /><span>Public</span></a>
+        <a routerLink="/tracks" [queryParams]="{ tab: 'recordings' }" routerLinkActive="active" [routerLinkActiveOptions]="exact" (click)="closeMenu()">
+          <app-icon name="wave" /><span>Enregistrements</span></a>
+        <a routerLink="/friends" routerLinkActive="active" (click)="closeMenu()"><app-icon name="friends" /><span>Amis</span></a>
+      </nav>
+
+      <!-- Jauge : espace réellement occupé (pistes + enregistrements), quota réel des enregistrements. -->
+      @if (usage.usage(); as u) {
+        <div class="usage" aria-label="Espace utilisé">
+          <p class="usage-line"><app-icon name="upload" [size]="18" /><span>{{ formatSize(u.usedBytes) }} utilisés</span></p>
+          <div class="gauge" role="progressbar" [attr.aria-valuenow]="recordingsPercent()" aria-valuemin="0" aria-valuemax="100"
+               [attr.aria-label]="'Enregistrements : ' + formatSize(u.performancesBytes) + ' sur ' + formatSize(u.performancesQuotaBytes)">
+            <div class="gauge-fill" [style.width.%]="recordingsPercent()"></div>
+          </div>
+          <small>Enregistrements : {{ formatSize(u.performancesBytes) }} / {{ formatSize(u.performancesQuotaBytes) }}</small>
+        </div>
+      }
+
+      <div class="promo">
+        <app-icon name="studio" [size]="30" />
+        <b>Créez votre musique</b>
+        <p>Piano, guitare et séquenceur, directement dans le navigateur.</p>
+        <a class="pill-button" routerLink="/studio" (click)="closeMenu()">Ouvrir le Studio <app-icon name="arrow" [size]="16" /></a>
+      </div>
+    </aside>
+    <button type="button" class="scrim" aria-label="Fermer le menu" tabindex="-1" (click)="closeMenu()"></button>
+
+    <!-- ------------------------------------------------------ contenu -->
+    <div class="content">
+      <header class="topbar">
+        <button type="button" class="menu-toggle" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-controls="sidebar"
+                aria-label="Ouvrir le menu"><app-icon name="menu" /></button>
+        <button type="button" class="search-trigger" (click)="focusLibrarySearch()" aria-label="Rechercher une piste (Ctrl+K)">
+          <app-icon name="search" />
+          <span>Rechercher une piste…</span>
+          <kbd>{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+        </button>
+        <div class="top-actions">
+          <app-notification-bell />
+          <a class="top-link profile-link" routerLink="/profile">
+            <app-avatar class="small" [userId]="user.id" [name]="user.name" />
+            <span>Profil ({{ user.name }})</span>
+          </a>
+          <button type="button" class="pill-button logout" (click)="logout()"><app-icon name="logout" [size]="18" /><span>Déconnexion</span></button>
+        </div>
+      </header>
+      <main>
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+} @else {
+  <header class="guest-bar">
+    <a class="brand" routerLink="/tracks">
+      <svg class="brand-logo" viewBox="0 0 64 44" aria-hidden="true">
+        <path fill="#e0174d" d="M50 18a12 12 0 0 0-22.6-5.6A10 10 0 0 0 12 21a9 9 0 0 0 1 18h36a10.5 10.5 0 0 0 1-21z" />
+        <path stroke="#1a0b10" stroke-width="3.2" stroke-linecap="round" d="M22 36v-6M28 36V24M34 36V20M40 36v-9M46 36v-5" />
+      </svg>
+      <span>Guitar Practice Cloud</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/login">Connexion</a>
+      <a class="pill-button" routerLink="/register">Inscription</a>
+    </nav>
+  </header>
+  <main class="guest-main">
+    <router-outlet />
+  </main>
+}

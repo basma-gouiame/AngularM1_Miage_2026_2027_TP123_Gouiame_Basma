@@ -1,0 +1,44 @@
+<section class="recent" aria-labelledby="recent-title">
+  <div class="recent-head">
+    <h2 id="recent-title">Récemment ajoutés</h2>
+    <a class="see-all" routerLink="/tracks" [queryParams]="{ tab: 'mine' }">Tout voir <app-icon name="arrow" [size]="18" /></a>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else if (loading() && visible().length === 0) {
+    <p class="muted">Chargement…</p>
+  } @else {
+    <ul class="strip">
+      @for (track of visible(); track track.id) {
+        <li class="recent-card" [class.playing]="playingId() === track.id">
+          <!-- Pochette : dégradé propre à chaque piste (déduit de son identifiant). -->
+          <span class="cover" [style.background]="cover(track.id)" aria-hidden="true">
+            <app-icon name="music" [size]="34" />
+          </span>
+          <div class="info">
+            <b class="title" [title]="track.title">{{ track.title }}</b>
+            <small class="author">par {{ author(track) }}</small>
+            <small class="date"><app-icon name="calendar" [size]="14" />{{ formatDate(track.createdAt) }}</small>
+            @if (sharedWithMe(track)) {
+              <span class="badge shared"><app-icon name="users" [size]="13" /> Partagée avec vous</span>
+            } @else {
+              <span class="badge" [class.public]="track.visibility === 'public'">
+                <app-icon [name]="track.visibility === 'public' ? 'globe' : 'lock'" [size]="13" />
+                {{ track.visibility === 'public' ? 'Publique' : 'Privée' }}
+              </span>
+            }
+            @if (track.ownerId === currentUserId() && track.sharedCount) {
+              <span class="badge shared shared-count"><app-icon name="users" [size]="13" /> partagée avec {{ track.sharedCount }}</span>
+            }
+          </div>
+          <button type="button" class="play" (click)="play.emit(track)" [attr.aria-label]="'Lire ' + track.title">
+            <app-icon name="play" [filled]="true" [size]="16" />
+          </button>
+        </li>
+      } @empty {
+        <li class="muted empty">Aucune piste pour l'instant.</li>
+      }
+    </ul>
+  }
+</section>

@@ -1,0 +1,75 @@
+<section>
+  <div class="hero">
+    <p class="eyebrow">ÉTAPE TECHNIQUE</p>
+    <h1>Studio test</h1>
+    <p>Vérifiez que la caméra, le micro et l'enregistrement fonctionnent dans ce navigateur.</p>
+  </div>
+
+  <div class="grid studio">
+    <article class="card">
+      <h2>Caméra en direct</h2>
+
+      @if (unsupported) {
+        <p class="error" role="alert">{{ unsupported }}</p>
+      } @else if (recorder.error()) {
+        <p class="error" role="alert">{{ recorder.error() }}</p>
+      }
+
+      <div class="stage">
+        <video #preview class="preview" [hidden]="!hasStream()" autoplay muted playsinline
+               aria-label="Aperçu de la caméra"></video>
+        @if (!hasStream()) {
+          <p class="placeholder">Aucun aperçu pour l'instant.</p>
+        }
+        @switch (recorder.state()) {
+          @case ('countdown') {
+            <div class="overlay countdown" aria-live="assertive">{{ recorder.secondsLeft() }}</div>
+          }
+          @case ('recording') {
+            <div class="overlay rec" aria-live="polite">● REC {{ recorder.secondsLeft() }} s</div>
+          }
+        }
+      </div>
+
+      @if (recorder.state() === 'requesting') {
+        <p role="status">Autorisation en attente : répondez à la demande du navigateur…</p>
+      }
+      @if (hasStream()) {
+        <p class="format">Format d'enregistrement : <code>{{ formatLabel() }}</code></p>
+      }
+
+      <div class="actions">
+        @if (canRequest()) {
+          <button type="button" (click)="allow()">
+            {{ recorder.state() === 'error' ? 'Réessayer' : 'Autoriser caméra et micro' }}
+          </button>
+        }
+        @if (hasStream()) {
+          <button type="button" (click)="record()" [disabled]="!canRecord()">
+            {{ busy() ? 'Enregistrement…' : 'Enregistrer ' + duration + ' s' }}
+          </button>
+        }
+      </div>
+    </article>
+
+    <article class="card">
+      <h2>Résultat</h2>
+      @if (recorder.state() === 'recorded' && recorder.recordingUrl()) {
+        <video class="playback" [src]="recorder.recordingUrl()" controls playsinline
+               aria-label="Relecture de l'enregistrement"></video>
+        <p class="meta">
+          Taille : <b>{{ sizeLabel() }}</b> · Durée : <b>{{ durationLabel() }} s</b> ·
+          Type : <code>{{ recorder.recording()?.type }}</code>
+        </p>
+        <div class="actions">
+          <a class="button" [href]="recorder.recordingUrl()" [attr.download]="recorder.fileName('studio-test')">
+            Télécharger
+          </a>
+          <button type="button" class="secondary" (click)="restart()">Recommencer</button>
+        </div>
+      } @else {
+        <p class="placeholder">L'enregistrement apparaîtra ici après les {{ duration }} secondes.</p>
+      }
+    </article>
+  </div>
+</section>

@@ -1,36 +1,330 @@
+/* =====================================================================
+   Guitar Practice Cloud — thème « rock / scène »
+   Toutes les couleurs, polices, rayons et ombres sont des variables :
+   les composants les utilisent au lieu de valeurs écrites en dur.
+   Contrastes vérifiés (texte sur fond ≥ 4,5:1) :
+     --text sur --bg ≈ 17:1, --text-muted ≈ 8:1, --text-dim ≈ 5,2:1,
+     --red-text sur --surface ≈ 6:1, blanc sur --red ≈ 4,6:1.
+   ===================================================================== */
 :root {
-  font-family: Inter, system-ui, sans-serif;
-  color: #17312a;
-  background: #f3f7f5;
+  /* Fonds (maquette : noir violacé) */
+  --bg: #0b0910;
+  --bg-side: #0e0b12;
+  --surface: #17131b;
+  --surface-2: #1c1720;
+  --surface-3: #262029;
+  --overlay: rgb(5 3 8 / 0.75);
+
+  /* Texte */
+  --text: #f5f2f4;
+  --text-muted: #bdb5c0;
+  --text-dim: #958c99;
+  --text-on-accent: #ffffff;
+
+  /* Accent rouge-rose (blanc dessus ≥ 4,8:1) et dérivés */
+  --red: #e0174d;
+  --red-hover: #c4103f;
+  --red-deep: #8c0b2d;
+  --red-light: #ff3d6e; /* décor uniquement (dégradés, logo), jamais sous du texte */
+  --red-text: #ff5c85; /* rose lisible en texte sur fond sombre (≈ 5,9:1) */
+  --red-soft: rgb(224 23 77 / 0.14);
+  --gradient-red: linear-gradient(135deg, #e0174d, #c4103f);
+  --amber: #f5a524;
+  --amber-soft: rgb(245 165 36 / 0.14);
+  --success: #4ade80;
+  --success-soft: rgb(74 222 128 / 0.12);
+  --info: #a5b4fc;
+  --info-soft: rgb(165 180 252 / 0.12);
+
+  /* Bordures */
+  --border: #2a2430;
+  --border-strong: #3d3443;
+
+  /* Polices */
+  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Rayons (maquette : très arrondis) */
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* Ombres et lueurs */
+  --shadow: 0 18px 40px rgb(0 0 0 / 0.5);
+  --shadow-soft: 0 8px 24px rgb(0 0 0 / 0.35);
+  --glow-red: 0 8px 26px rgb(224 23 77 / 0.45);
+  --glow-red-soft: 0 0 0 1px rgb(224 23 77 / 0.35), 0 10px 30px rgb(224 23 77 / 0.12);
+  --focus-ring: 0 0 0 3px var(--amber);
+
+  color-scheme: dark;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--bg);
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 5vw; color: white; background: #123d32; }
-header small { opacity: 0.7; }
-nav { display: flex; gap: 1rem; }
-a { color: #1d755e; }
-header a { color: white; }
-main { max-width: 1050px; margin: 2rem auto; padding: 0 1rem; }
-.hero { margin-bottom: 1rem; padding: 2rem; color: white; background: linear-gradient(120deg, #123d32, #276c57); border-radius: 20px; }
-.eyebrow { letter-spacing: 0.15em; font-size: 0.75rem; }
+
+/* Fond : noir violacé avec deux halos roses très discrets (maquette). */
+body {
+  min-height: 100vh;
+  margin: 0;
+  line-height: 1.5;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 50% 40% at 100% 0%, rgb(224 23 77 / 0.10), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 0% 100%, rgb(224 23 77 / 0.08), transparent 70%);
+  background-attachment: fixed;
+}
+
+h1, h2 {
+  margin-top: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); }
+h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-family: var(--font-body); font-weight: 600; }
+
+a { color: var(--amber); text-underline-offset: 3px; }
+a:hover { color: #ffc25c; }
+
+/* Focus visible au clavier, partout. */
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ bannière de page */
+/* Image à droite sous un dégradé rouge-rose ; si l'image manque, le dégradé de repli reste. */
+.hero {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  min-height: 15rem;
+  margin-bottom: 2rem;
+  padding: 2.4rem 2.6rem;
+  overflow: hidden;
+  color: var(--text);
+  background-color: #1b0d14;
+  background-image:
+    linear-gradient(90deg, rgb(22 9 15 / 0.97) 0%, rgb(22 9 15 / 0.88) 34%, rgb(150 14 58 / 0.55) 62%, rgb(224 23 77 / 0.35) 100%),
+    var(--hero-image, none),
+    radial-gradient(ellipse 60% 120% at 85% 40%, rgb(224 23 77 / 0.55), transparent 70%);
+  background-position: center, right center, center;
+  background-size: cover, cover, cover;
+  background-repeat: no-repeat;
+  border: 1px solid rgb(224 23 77 / 0.35);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.hero.hero-library { --hero-image: url('/images/guitare-hero.png'); }
+.hero.hero-studio { --hero-image: url('/images/hero-studio.png'); }
+.hero.hero-community { --hero-image: url('/images/hero-communaute.png'); }
+.hero h1 { max-width: 16ch; margin: 0; }
+.hero p { max-width: 52ch; margin: 0; color: var(--text-muted); font-size: 1.12rem; }
+/* Étiquette : trait rouge puis libellé espacé. */
+.eyebrow {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin: 0;
+  color: var(--red-text) !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.eyebrow::before { content: ''; width: 2.2rem; height: 2px; background: var(--red); border-radius: 2px; }
+.hero .hero-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 0.9rem; }
+
+/* ------------------------------------------------------------ cartes et grilles */
 .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; }
-.card { padding: 1.3rem; background: white; border-radius: 16px; box-shadow: 0 8px 25px #17312a14; }
+.card {
+  min-width: 0;
+  padding: 1.4rem;
+  color: var(--text);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%), var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+}
 .card form, label { display: grid; gap: 0.4rem; }
-label { margin: 0.8rem 0; }
-input { padding: 0.75rem; border: 1px solid #b8cbc5; border-radius: 8px; }
-button { padding: 0.7rem 1rem; color: white; background: #1d755e; border: 0; border-radius: 8px; cursor: pointer; }
-button:disabled { opacity: 0.45; }
-.row, .track, .pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.track { padding: 0.8rem 0; border-bottom: 1px solid #e1ebe7; }
-.track small { display: block; color: #61756f; }
-.pager { margin: 1rem 0; }
-audio { width: 100%; }
-.error { color: #a33; }
-.success { color: #1d755e; }
+label { margin: 0.8rem 0; color: var(--text-muted); font-size: 0.92rem; }
+
+/* ------------------------------------------------------------ champs */
+input, select, textarea {
+  max-width: 100%;
+  padding: 0.75rem 1rem;
+  color: var(--text);
+  font: inherit;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+input::placeholder, textarea::placeholder { color: var(--text-dim); }
+input:focus, select:focus, textarea:focus { border-color: var(--red); }
+input[type='checkbox'], input[type='radio'], input[type='range'] { accent-color: var(--red); }
+input[type='checkbox'], input[type='radio'] { width: 1.05rem; height: 1.05rem; padding: 0; }
+input[type='range'] { padding: 0; background: transparent; border: 0; }
+input[type='file'] { width: 100%; min-width: 0; padding: 0.45rem; color: var(--text-muted); }
+input[type='file']::file-selector-button {
+  margin-right: 0.7rem;
+  padding: 0.4rem 0.8rem;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+input[type='file']::file-selector-button:hover { border-color: var(--red); }
+input:disabled, select:disabled, textarea:disabled { opacity: 0.55; }
+
+/* ------------------------------------------------------------ boutons */
+/* Principal : rouge, lueur au survol. */
+button, .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.65rem 1.05rem;
+  color: var(--text-on-accent);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  background: var(--gradient-red);
+  border: 1px solid var(--red);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background 120ms ease, box-shadow 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+button:hover:not(:disabled), .button:hover { color: var(--text-on-accent); background: var(--red-hover); box-shadow: var(--glow-red); }
+button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+/* Secondaire : contourné. */
+button.secondary, .button.secondary {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--border-strong);
+}
+button.secondary:hover:not(:disabled), .button.secondary:hover {
+  color: var(--text);
+  background: var(--surface-3);
+  border-color: var(--red);
+  box-shadow: none;
+}
+
+/* Danger : contour rouge, texte rouge lisible. */
+button.danger {
+  color: var(--red-text);
+  background: transparent;
+  border-color: rgb(225 29 46 / 0.6);
+}
+button.danger:hover:not(:disabled) { color: var(--text-on-accent); background: var(--red-deep); border-color: var(--red); box-shadow: none; }
+
+/* ------------------------------------------------------------ onglets */
+.tabs { display: flex; flex-wrap: wrap; gap: 0.2rem; margin-bottom: 0.9rem; border-bottom: 1px solid var(--border); }
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.9rem 0.7rem;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.tab:hover:not(:disabled) { color: var(--text); background: var(--surface-3); box-shadow: none; }
+.tab.active { color: var(--text); border-bottom-color: var(--red); }
+.tab.active app-icon { color: var(--red-text); }
+
+/* ------------------------------------------------------------ badges */
+.badge {
+  display: inline-block;
+  justify-self: start;
+  padding: 0.12rem 0.55rem;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge.public { color: var(--success); background: var(--success-soft); border-color: rgb(79 209 139 / 0.35); }
+.badge.shared { color: var(--info); background: var(--info-soft); border-color: rgb(157 180 255 / 0.35); }
+
+/* ------------------------------------------------------------ utilitaires */
+.row, .track, .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; }
+.row h2 { margin: 0; }
+.pager { margin: 1rem 0; color: var(--text-muted); }
+.track { padding: 0.8rem 0; border-bottom: 1px solid var(--border); }
+.track small, .muted, .hint { color: var(--text-dim); }
+audio { width: 100%; color-scheme: dark; }
+.error { color: var(--red-text); }
+.success { color: var(--success); }
+/* !important : doit l'emporter sur les styles d'éléments (ex. input[type='file'] { width: 100% }). */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.progress { width: 100%; height: 8px; margin-top: 0.5rem; overflow: hidden; background: var(--surface-3); border-radius: var(--radius-pill); }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--red), var(--amber)); transition: width 0.15s linear; }
+code, kbd { padding: 0.05rem 0.35rem; color: var(--amber); background: var(--surface-3); border-radius: 4px; }
+
+/* Barres de défilement discrètes. */
+* { scrollbar-color: var(--border-strong) transparent; }
+
+/* Pilule (liens-boutons de la maquette). */
+.pill-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.3rem;
+  color: var(--text-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--gradient-red);
+  border: 1px solid var(--red);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 6px 18px rgb(224 23 77 / 0.3);
+}
+.pill-button:hover { color: var(--text-on-accent); box-shadow: var(--glow-red); }
+
+/* Animations coupées si l'utilisateur le demande. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 @media (max-width: 720px) {
-  header, .grid { display: block; }
-  nav { margin-top: 1rem; }
+  .grid { display: block; }
   .grid .card { margin-bottom: 1rem; }
+  .hero { min-height: 0; padding: 1.6rem 1.4rem; background-position: center, 70% center, center; }
 }

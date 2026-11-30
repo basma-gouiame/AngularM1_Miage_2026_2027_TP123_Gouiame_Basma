@@ -8,6 +8,20 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { User } from "./models/User.js";
 import { Track } from "./models/Track.js";
+import { accessFilter, canRead, SCOPES, scopeFilter } from "./access.js";
+import { searchFilter } from "./search.js";
+import { friendsRouter } from "./routes/friends.js";
+import { sharesRouter } from "./routes/shares.js";
+import { lyricsRouter } from "./routes/lyrics.js";
+import { PERFORMANCE_QUOTA_BYTES, performancesRouter } from "./routes/performances.js";
+import mongoose from "mongoose";
+import { deleteTrackSocial, socialRouter, withLikes } from "./routes/social.js";
+import { notificationsRouter } from "./routes/notifications.js";
+import { avatarsRouter } from "./routes/avatars.js";
+import { Performance } from "./models/Performance.js";
+import { removePerformanceFile } from "./performance-storage.js";
+import { createLrclibClient, createRateLimiter } from "./lyrics-provider.js";
+import { validateTrackPatch } from "./validation/track-patch.js";
 
 // Les fichiers audio restent sur le disque du serveur dans ce TP.
 // MongoDB ne conserve que leurs métadonnées : titre, nom, taille, etc.
@@ -120,11 +134,42 @@ const upload = multer({
 });
 
 /**
+ * Transforme une piste lue avec .lean() et .populate("ownerId", "name") en
+ * objet de liste : `id` simple, `ownerId` en chaîne, `ownerName` ajouté (jamais
+ * l'email). Une piste sans visibility (créée avant l'étape 1) est privée.
+ * La liste `sharedWith` n'est jamais renvoyée : seul le propriétaire (`me`)
+ * reçoit `sharedCount`, un destinataire ne sait pas avec qui d'autre la piste
+ * est partagée.
+ */
+function toListItem(me) {
+  return ({ ownerId: owner, _id, sharedWith, ...track }) => {
+    const ownerId = String(owner?._id ?? owner);
+    return {
+      ...track,
+      id: String(_id),
+      ownerId,
+      ownerName: owner?.name ?? "Utilisateur supprimé",
+      visibility: track.visibility ?? "private",
+      hasLyrics: track.hasLyrics ?? false,
+      ...(ownerId === String(me) ? { sharedCount: sharedWith?.length ?? 0 } : {}),
+    };
+  };
+}
+
+/** Nombre de pistes du bandeau « Récemment ajoutés » : 8 par défaut, 20 au plus. */
+const RECENT_DEFAULT = 8;
+const RECENT_MAX = 20;
+
+/**
  * Construit l'application Express sans ouvrir de port.
  * Cette séparation permet au serveur réel et aux tests de créer la même
  * application. Le port est ouvert uniquement dans server.js.
  */
-export function createApp() {
+export function createApp({
+  lyricsProvider = createLrclibClient(),
+  lyricsSearchLimiter = createRateLimiter(),
+  performanceQuotaBytes,
+} = {}) {
   const app = express();
 
   // Journaliser la fin de chaque requête permet de suivre méthode, URL,
@@ -245,6 +290,30 @@ export function createApp() {
     }
   });
 
+  /**
+   * Espace réellement occupé par MES fichiers (pistes + enregistrements),
+   * calculé en base. Seuls les enregistrements ont un quota dans
+   * l'application ; il est renvoyé tel quel, sans limite inventée pour les pistes.
+   */
+  app.get("/api/users/me/usage", auth, async (req, res, next) => {
+    try {
+      const me = new mongoose.Types.ObjectId(req.auth.sub);
+      const sum = async (Model) =>
+        (await Model.aggregate([{ $match: { ownerId: me } }, { $group: { _id: null, total: { $sum: "$size" } } }]))[0]
+          ?.total ?? 0;
+      const [tracksBytes, performancesBytes] = await Promise.all([sum(Track), sum(Performance)]);
+      res.json({
+        usedBytes: tracksBytes + performancesBytes,
+        tracksBytes,
+        performancesBytes,
+        performancesQuotaBytes: performanceQuotaBytes ?? PERFORMANCE_QUOTA_BYTES,
+      });
+    } catch (error) {
+      console.error("[user] Erreur de calcul de l'espace utilisé", error);
+      next(error);
+    }
+  });
+
   /** Modifie uniquement le nom de l'utilisateur connecté. */
   app.put("/api/users/me", auth, async (req, res, next) => {
     try {
@@ -267,14 +336,80 @@ export function createApp() {
     }
   });
 
-  /** Retourne une page des pistes appartenant exclusivement à l'utilisateur. */
+  /**
+   * « Récemment ajoutés » : les dernières pistes ACCESSIBLES (les miennes et
+   * les publiques), de la plus récente à la plus ancienne. limit est borné.
+   */
+  app.get("/api/tracks/recent", auth, async (req, res, next) => {
+    try {
+      const limit = Math.min(
+        RECENT_MAX,
+        Math.max(1, Math.trunc(Number(req.query.limit)) || RECENT_DEFAULT),
+      );
+      console.log(`[tracks] Récemment ajoutés limit=${limit}, user=${req.auth.sub}`);
+
+      const items = await Track.find(accessFilter(req.auth.sub))
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .select("-storedName")
+        .populate("ownerId", "name")
+        .lean();
+
+      res.json({ items: await withLikes(items.map(toListItem(req.auth.sub)), req.auth.sub) });
+    } catch (error) {
+      console.error("[tracks] Erreur de lecture des récents", error);
+      next(error);
+    }
+  });
+
+  /**
+   * Retourne une page de pistes selon l'onglet : `scope=mine` (défaut, pistes
+   * de l'utilisateur) ou `scope=public` (pistes publiques de tous), filtrée
+   * par la recherche `q` si elle est fournie. La règle d'accès est appliquée
+   * dans la requête MongoDB elle-même (scopeFilter).
+   */
   app.get("/api/tracks", auth, async (req, res, next) => {
     try {
       const page = Math.max(1, Number(req.query.page) || 1);
       const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 5));
-      const filter = { ownerId: req.auth.sub };
+      const scope = req.query.scope ?? "mine";
+      const q = req.query.q ?? "";
+      const accessible = scopeFilter(scope, req.auth.sub);
 
-      console.log(`[tracks] Lecture page=${page}, limit=${limit}, user=${req.auth.sub}`);
+      if (!accessible) {
+        console.warn(`[tracks] Scope inconnu : ${scope}`);
+        return res
+          .status(400)
+          .json({ message: `Scope invalide (attendu : ${SCOPES.join(", ")})` });
+      }
+
+      // ?q=a&q=b donnerait un tableau : on n'accepte qu'un texte simple.
+      if (typeof q !== "string") {
+        console.warn("[tracks] Paramètre q invalide (non textuel)");
+        return res.status(400).json({ message: "La recherche doit être un texte simple" });
+      }
+
+      // Filtre « avec paroles » (étape 5) : seulement "true" ou "false".
+      const hasLyrics = req.query.hasLyrics;
+      if (hasLyrics !== undefined && hasLyrics !== "true" && hasLyrics !== "false") {
+        console.warn("[tracks] Paramètre hasLyrics invalide");
+        return res.status(400).json({ message: "hasLyrics doit valoir true ou false" });
+      }
+
+      // La recherche et le filtre « avec paroles » ne font que restreindre :
+      // ils sont ajoutés en $and à la règle d'accès, jamais à sa place.
+      const search = searchFilter(q);
+      const restrictions = [
+        accessible,
+        ...(search ? [search] : []),
+        // "false" = pas de restriction (toutes les pistes, avec ou sans paroles).
+        ...(hasLyrics === "true" ? [{ hasLyrics: true }] : []),
+      ];
+      const filter = restrictions.length > 1 ? { $and: restrictions } : accessible;
+
+      console.log(
+        `[tracks] Lecture scope=${scope}, recherche=${search ? "oui" : "non"}, paroles=${hasLyrics === "true" ? "oui" : "indifférent"}, page=${page}, limit=${limit}, user=${req.auth.sub}`,
+      );
 
       // La lecture des pistes et le comptage total sont parallélisés pour réduire la latence.
       // on utilise Promise.all pour exécuter les deux opérations en parallèle. 
@@ -288,20 +423,17 @@ export function createApp() {
           .skip((page - 1) * limit)
           .limit(limit)
           .select("-storedName")
+          // Seul le nom du propriétaire est joint : jamais son email.
+          .populate("ownerId", "name")
           .lean(),
         Track.countDocuments(filter),
       ]);
 
-      // items.map(track) crée un nouveau tableau publicItems en transformant chaque piste pour inclure 
-      // uniquement les champs nécessaires à l'API.
-      // L'identifiant MongoDB (_id) est converti en chaîne de caractères (id) pour être plus lisible 
-      // côté frontend.
-      // Le champ _id (généré par MongoDB) est supprimé pour éviter de l'exposer dans la réponse JSON.
-      const publicItems = items.map((track) => ({
-        ...track,
-        id: String(track._id),
-        _id: undefined,
-      }));
+      // items.map(toListItem) crée un nouveau tableau publicItems ne contenant
+      // que les champs nécessaires à l'API : _id devient `id`, et ownerId
+      // (remplacé par { _id, name } par populate) redevient un identifiant
+      // simple accompagné de ownerName.
+      const publicItems = await withLikes(items.map(toListItem(req.auth.sub)), req.auth.sub);
 
       console.log(`[tracks] ${publicItems.length} piste(s) envoyée(s) sur ${total}`);
 
@@ -349,6 +481,9 @@ export function createApp() {
           storedName: req.file.filename,
           mimeType: req.file.mimetype,
           size: req.file.size,
+          // Absent ou vide : défaut "private". Une valeur inconnue fait échouer
+          // la validation Mongoose → 400, et le fichier est supprimé ci-dessous.
+          visibility: req.body.visibility || undefined,
         });
 
         console.log(`[tracks] Upload enregistré : ${track.id}`);
@@ -375,15 +510,42 @@ export function createApp() {
     },
   );
 
-  /** Envoie le contenu binaire d'une piste après vérification de sa propriété. */
-  app.get("/api/tracks/:id/audio", auth, async (req, res, next) => {
+  /**
+   * Modifie le titre et/ou la visibilité d'une piste. Le filtre contient
+   * ownerId : la piste d'un autre utilisateur n'est jamais trouvée → 404,
+   * sans révéler qu'elle existe.
+   */
+  app.patch("/api/tracks/:id", auth, validateTrackPatch, async (req, res, next) => {
     try {
-      const track = await Track.findOne({
-        _id: req.params.id,
-        ownerId: req.auth.sub,
-      }).select("+storedName");
+      const track = await Track.findOneAndUpdate(
+        { _id: req.params.id, ownerId: req.auth.sub },
+        { $set: req.trackPatch },
+        { returnDocument: "after", runValidators: true },
+      );
 
       if (!track) {
+        console.warn(`[tracks] Modification impossible : ${req.params.id}`);
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
+      console.log(
+        `[tracks] Piste modifiée : ${track.id} (${Object.keys(req.trackPatch).join(", ")})`,
+      );
+      res.json(track.toPublic());
+    } catch (error) {
+      console.error("[tracks] Erreur de modification", error);
+      next(error);
+    }
+  });
+
+  /** Envoie le contenu binaire d'une piste si la règle d'accès l'autorise. */
+  app.get("/api/tracks/:id/audio", auth, async (req, res, next) => {
+    try {
+      const track = await Track.findById(req.params.id).select("+storedName");
+
+      // Même réponse 404 pour « inexistante » et « interdite » : on ne révèle
+      // pas l'existence d'une piste privée d'un autre utilisateur.
+      if (!canRead(track, req.auth.sub)) {
         console.warn(`[tracks] Audio introuvable ou interdit : ${req.params.id}`);
         return res.status(404).json({ message: "Piste inconnue" });
       }
@@ -418,6 +580,19 @@ export function createApp() {
         return res.status(404).json({ message: "Piste inconnue" });
       }
 
+      // Bloc B : les performances de cette piste (de tous les utilisateurs)
+      // contiennent sa musique ; elles sont supprimées avec elle, fichiers compris.
+      const linked = await Performance.find({ trackId: track._id }).select("+storedName").lean();
+      if (linked.length > 0) {
+        await Performance.deleteMany({ trackId: track._id });
+        await Promise.all(linked.map((p) => removePerformanceFile(p.storedName)));
+        console.log(`[tracks] ${linked.length} performance(s) supprimée(s) avec la piste ${track.id}`);
+      }
+
+      // Likes et commentaires de la piste disparaissent avec elle.
+      const social = await deleteTrackSocial(track._id);
+      if (social > 0) console.log(`[tracks] ${social} like(s)/commentaire(s) supprimé(s) avec la piste ${track.id}`);
+
       const audioPath = path.join(UPLOADS, track.storedName);
       try {
         await fsPromises.unlink(audioPath);
@@ -438,6 +613,24 @@ export function createApp() {
     }
   });
 
+  // Amis et recherche d'utilisateurs (étape 3). Chaque route du routeur
+  // applique elle-même le middleware auth.
+  app.use("/api", friendsRouter(auth));
+  // Partage ciblé d'une piste avec des amis (étape 4), même principe.
+  app.use("/api", sharesRouter(auth));
+  // Paroles LRC (étape 5), même principe.
+  // Le client du service de paroles est injectable : les tests fournissent un
+  // faux service et n'appellent jamais le réseau.
+  app.use("/api", lyricsRouter(auth, { provider: lyricsProvider, limiter: lyricsSearchLimiter }));
+  // Performances play-back (bloc B), même principe.
+  app.use("/api", performancesRouter(auth, { quotaBytes: performanceQuotaBytes }));
+  // Likes et commentaires, même principe.
+  app.use("/api", socialRouter(auth));
+  // Notifications dans l'application, même principe.
+  app.use("/api", notificationsRouter(auth));
+  // Photos de profil.
+  app.use("/api", avatarsRouter(auth));
+
   /** Gestionnaire central des erreurs connues de l'application. */
   app.use((error, _req, res, next) => {
     console.error("[error] Erreur reçue par le gestionnaire central", error);
@@ -450,6 +643,10 @@ export function createApp() {
     }
     if (error?.name === "ValidationError") {
       return res.status(400).json({ message: error.message });
+    }
+    // Corps JSON au-delà de la limite d'express.json (100 ko).
+    if (error?.type === "entity.too.large") {
+      return res.status(413).json({ message: "Requête trop volumineuse" });
     }
     if (error?.name === "CastError") {
       return res.status(404).json({ message: "Ressource inconnue" });

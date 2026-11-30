@@ -2,3 +2,11 @@ node_modules/
 data/uploads/*
 !data/uploads/.gitkeep
 .env
+# Photos de profil et vidéos des utilisateurs (créées à l'exécution).
+data/avatars/
+data/uploads/performances/
+# Variantes de .env (seul l'exemple est suivi).
+.env.*
+!.env.example
+coverage/
+*.log
